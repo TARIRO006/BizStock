@@ -43,6 +43,8 @@ INSTALLED_APPS = [
     'dashboard',
     'inventory',
     'shops',
+    'customers',
+    'invoicing',
 ]
 
 MIDDLEWARE = [

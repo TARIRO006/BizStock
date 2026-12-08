@@ -1,0 +1,193 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="invoice-create-page">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <h1>Record Payment</h1>
+            <p>Record a payment received from this customer.</p>
+        </div>
+    </div>
+
+    <div class="invoice-create-card">
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <!-- Invoice Information -->
+            <div class="invoice-create-section">
+
+                <h3>
+                    <i class="fa-solid fa-file-invoice"></i>
+                    Invoice Information
+                </h3>
+
+                <div class="invoice-create-sale-info">
+
+                    <div class="invoice-create-info-item">
+                        <span>Invoice Number</span>
+                        <strong>{{ invoice.invoice_number }}</strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Customer</span>
+                        <strong>{{ invoice.customer.name }}</strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Invoice Total</span>
+                        <strong>
+                            {{ invoice.business.currency }}
+                            {{ invoice.total_amount|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Total Paid</span>
+                        <strong>
+                            {{ invoice.business.currency }}
+                            {{ invoice.total_paid|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Outstanding Balance</span>
+                        <strong>
+                            {{ invoice.business.currency }}
+                            {{ invoice.outstanding_balance|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Payment Details -->
+            <div class="invoice-create-section">
+
+                <h3>
+                    <i class="fa-solid fa-money-bill-wave"></i>
+                    Payment Details
+                </h3>
+
+                <div class="invoice-create-form-group">
+
+                    <label for="{{ form.amount.id_for_label }}">
+                        Payment Amount ({{ invoice.business.currency }})
+                    </label>
+
+                    {{ form.amount }}
+
+                    {% if form.amount.errors %}
+                        <div class="form-error">
+                            {{ form.amount.errors }}
+                        </div>
+                    {% endif %}
+
+                    <small>
+                        Maximum payment allowed:
+                        {{ invoice.business.currency }}
+                        {{ invoice.outstanding_balance|floatformat:2 }}
+                    </small>
+
+                </div>
+
+                <div class="invoice-create-form-group">
+
+                    <label for="{{ form.payment_date.id_for_label }}">
+                        Payment Date
+                    </label>
+
+                    {{ form.payment_date }}
+
+                    {% if form.payment_date.errors %}
+                        <div class="form-error">
+                            {{ form.payment_date.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+
+                <div class="invoice-create-form-group">
+
+                    <label for="{{ form.payment_method.id_for_label }}">
+                        Payment Method
+                    </label>
+
+                    {{ form.payment_method }}
+
+                    {% if form.payment_method.errors %}
+                        <div class="form-error">
+                            {{ form.payment_method.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+
+                <div class="invoice-create-form-group">
+
+                    <label for="{{ form.reference.id_for_label }}">
+                        Transaction Reference
+                    </label>
+
+                    {{ form.reference }}
+
+                    {% if form.reference.errors %}
+                        <div class="form-error">
+                            {{ form.reference.errors }}
+                        </div>
+                    {% endif %}
+
+                    <small>
+                        Optional bank, mobile money or receipt reference.
+                    </small>
+
+                </div>
+
+                <div class="invoice-create-form-group">
+
+                    <label for="{{ form.notes.id_for_label }}">
+                        Notes
+                    </label>
+
+                    {{ form.notes }}
+
+                    {% if form.notes.errors %}
+                        <div class="form-error">
+                            {{ form.notes.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- Form Actions -->
+            <div class="invoice-create-actions">
+
+                <a href="{% url 'invoice_detail' invoice.id %}"
+                   class="secondary-button">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    Cancel
+                </a>
+
+                <button type="submit" class="primary-button">
+                    <i class="fa-solid fa-check"></i>
+                    Record Payment
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

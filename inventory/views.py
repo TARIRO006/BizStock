@@ -7,8 +7,7 @@ from django.db.models import Sum, Count, Q, F, DecimalField, ExpressionWrapper
 from django.db.models.functions import Coalesce
 from decimal import Decimal
 from django.views.decorators.http import require_POST
-
-
+from invoicing.models import Invoice
 from .models import Product, Category, Supplier,  Purchase, Sale, SaleItem
 from .forms import ProductForm, CategoryForm, SupplierForm, PurchaseForm, PurchaseItemFormSet, SaleForm, SaleItemFormSet
 
@@ -607,6 +606,12 @@ def sale_create(request):
         )
 
         if form.is_valid() and formset.is_valid():
+            if (form.cleaned_data.get('customer') and form.cleaned_data['customer'].business != business):
+                messages.error(request, 'Please select a valid customer.')
+                return render(request, 'inventory/sale_form.html', {'form': form, 'formset': formset,},
+                )
+
+
             item_forms = [
                 item_form
                 for item_form in formset.forms
@@ -661,6 +666,165 @@ def sale_create(request):
 
 
 
+@login_required
+def sale_edit(request, sale_id):
+    business = request.user.userprofile.business
+
+    if request.method == 'POST':
+        with transaction.atomic():
+            sale = get_object_or_404(
+                Sale.objects.select_for_update().filter(business=business),
+                pk=sale_id,
+            )
+
+            if sale.status != 'draft':
+                messages.error(request, 'Only draft sales can be edited.')
+                return redirect('sale_detail', sale_id=sale.id)
+
+            if Invoice.objects.filter(sale=sale, status='issued').exists():
+                messages.error(
+                    request,
+                    'This sale cannot be edited because its invoice has been issued.'
+                )
+                return redirect('sale_detail', sale_id=sale.id)
+
+            form = SaleForm(
+                request.POST,
+                instance=sale,
+                business=business,
+            )
+
+            formset = SaleItemFormSet(
+                request.POST,
+                instance=sale,
+                form_kwargs={'business': business},
+            )
+
+            # Remember existing product IDs before form validation.
+            original_product_ids = {
+                item_form.instance.pk: item_form.instance.product_id
+                for item_form in formset.initial_forms
+                if item_form.instance.pk
+            }
+
+            if form.is_valid() and formset.is_valid():
+
+                item_forms = [
+                    item_form for item_form in formset.forms
+                    if item_form.cleaned_data
+                    and not item_form.cleaned_data.get('DELETE', False)
+                    and item_form.cleaned_data.get('product')
+                ]
+
+                if not item_forms:
+                    messages.error(
+                        request,
+                        'A sale must contain at least one product.'
+                    )
+                else:
+                    sale = form.save(commit=False)
+                    sale.business = business
+                    sale.save()
+
+                    formset.instance = sale
+                    items = formset.save(commit=False)
+
+                    # Delete removed product rows.
+                    for deleted_item in formset.deleted_objects:
+                        deleted_item.delete()
+
+                    # Save existing and newly added product rows.
+                    for item in items:
+                        if (
+                            item.pk is None
+                            or original_product_ids.get(item.pk) != item.product_id
+                        ):
+                            item.unit_cost = item.product.cost_price
+
+                        item.sale = sale
+                        item.save()
+
+                    formset.save_m2m()
+
+                    messages.success(
+                        request,
+                        'Sale draft updated successfully. Stock has not changed.'
+                    )
+
+                    return redirect('sale_detail', sale_id=sale.id)
+
+    else:
+        sale = get_object_or_404(
+            Sale,
+            pk=sale_id,
+            business=business,
+        )
+
+        if sale.status != 'draft':
+            messages.error(request, 'Only draft sales can be edited.')
+            return redirect('sale_detail', sale_id=sale.id)
+
+        if Invoice.objects.filter(sale=sale, status='issued').exists():
+            messages.error(
+                request,
+                'This sale cannot be edited because its invoice has been issued.'
+            )
+            return redirect('sale_detail', sale_id=sale.id)
+
+        form = SaleForm(instance=sale, business=business)
+
+        formset = SaleItemFormSet(
+            instance=sale,
+            form_kwargs={'business': business},
+        )
+
+    return render(
+        request,
+        'inventory/sale_form.html',
+        {
+            'form': form,
+            'formset': formset,
+            'is_edit': True,
+        },
+    )
+
+
+
+@login_required
+@require_POST
+def sale_delete(request, sale_id):
+    business = request.user.userprofile.business
+
+    with transaction.atomic():
+        sale = get_object_or_404(
+            Sale.objects.select_for_update().filter(business=business),
+            pk=sale_id,
+        )
+
+        if sale.status != 'draft':
+            messages.error(
+                request,
+                'Only draft sales can be deleted.'
+            )
+            return redirect('sale_detail', sale_id=sale.id)
+
+        if Invoice.objects.filter(sale=sale).exists():
+            messages.error(
+                request,
+                'This sale cannot be deleted because it has an associated invoice.'
+            )
+            return redirect('sale_detail', sale_id=sale.id)
+
+        sale_id = sale.id
+        sale.delete()
+
+    messages.success(
+        request,
+        'Draft sale deleted successfully. Stock quantities have not changed.'
+    )
+
+    return redirect('sale_list')
+
 
 @login_required
 def sale_list(request):
@@ -708,20 +872,35 @@ def sale_complete(request, sale_id):
     return redirect('sale_list')
 
 
-
 @login_required
 def sale_detail(request, sale_id):
+
     business = request.user.userprofile.business
 
     sale = get_object_or_404(
         Sale.objects.filter(business=business)
-        .select_related('location', 'created_by')
+        .select_related('location', 'created_by', 'customer')
         .prefetch_related('items__product'),
         pk=sale_id,
+    )
+
+    invoice = Invoice.objects.filter(
+        sale=sale,
+        business=business
+    ).first()
+
+    can_create_invoice = (
+        sale.status == 'completed'
+        and sale.customer is not None
+        and invoice is None
     )
 
     return render(
         request,
         'inventory/sale_detail.html',
-        {'sale': sale},
+        {
+            'sale': sale,
+            'invoice': invoice,
+            'can_create_invoice': can_create_invoice,
+        },
     )

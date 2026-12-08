@@ -1,0 +1,175 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    Customers | BizStock
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <p class="page-label">CUSTOMER MANAGEMENT</p>
+        <h1>Customers</h1>
+        <p>Manage your business customers and their information.</p>
+    </div>
+
+    <a href="{% url 'customer_create' %}" class="primary-button">
+        <i class="fa-solid fa-plus"></i>
+        Add Customer
+    </a>
+</div>
+
+<div class="customer-search-container">
+    <form method="GET" class="customer-search-form">
+
+        <div class="customer-search-input">
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <input
+                type="text"
+                name="search"
+                placeholder="Search by name, phone or email..."
+                value="{{ search_query }}"
+            >
+        </div>
+
+        <select name="status" class="customer-status-filter">
+            <option value="">All Customers</option>
+
+            <option value="active"
+                {% if status_filter == 'active' %}selected{% endif %}>
+                Active Customers
+            </option>
+
+            <option value="inactive"
+                {% if status_filter == 'inactive' %}selected{% endif %}>
+                Inactive Customers
+            </option>
+        </select>
+
+        <button type="submit" class="primary-button">
+            Search
+        </button>
+
+        {% if search_query or status_filter %}
+            <a href="{% url 'customer_list' %}" class="secondary-button">
+                Clear
+            </a>
+        {% endif %}
+
+    </form>
+</div>
+
+<div class="customer-stats">
+
+    <div class="customer-stat-card">
+        <div class="customer-stat-icon">
+            <i class="fa-solid fa-users"></i>
+        </div>
+
+        <div>
+            <h3>{{ total_customers }}</h3>
+            <p>Total Customers</p>
+        </div>
+    </div>
+
+    <div class="customer-stat-card">
+        <div class="customer-stat-icon active">
+            <i class="fa-solid fa-user-check"></i>
+        </div>
+
+        <div>
+            <h3>{{ active_customers }}</h3>
+            <p>Active Customers</p>
+        </div>
+    </div>
+
+</div>
+
+<div class="customer-table-card">
+
+    <div class="customer-table-header">
+        <div>
+            <h2>Customer List</h2>
+            <p>View and manage your registered customers.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="customer-table">
+
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Customer Type</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for customer in customers %}
+
+                <tr>
+                    <td>
+                        <a href="{% url 'customer_detail' customer.id %}" class="customer-name-link">
+                            {{ customer.name }}
+                        </a>
+                    </td>
+
+                    <td>
+                        {{ customer.get_customer_type_display }}
+                    </td>
+
+                    <td>
+                        {{ customer.phone|default:"—" }}
+                    </td>
+
+                    <td>
+                        {{ customer.email|default:"—" }}
+                    </td>
+
+                    <td>
+                        {% if customer.is_active %}
+                            <span class="customer-status active-status">
+                                Active
+                            </span>
+                        {% else %}
+                            <span class="customer-status inactive-status">
+                                Inactive
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a href="{% url 'customer_edit' customer.id %}" class="customer-action-link">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            Edit
+                        </a>
+                    </td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6" class="customer-empty">
+                        <i class="fa-solid fa-users"></i>
+                        <h3>No customers yet</h3>
+                        <p>Your registered customers will appear here.</p>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

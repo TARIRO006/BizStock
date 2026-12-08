@@ -2,6 +2,7 @@ from django import forms
 from django.forms import inlineformset_factory
 from shops.models import Location
 from .models import Product, Category, Supplier, Purchase, PurchaseItem, Sale, SaleItem
+from customers.models import Customer
 
 
 class ProductForm(forms.ModelForm):
@@ -233,18 +234,32 @@ PurchaseItemFormSet = inlineformset_factory(
 )
 
 
-
 class SaleForm(forms.ModelForm):
+
     class Meta:
         model = Sale
-        fields = ['location', 'reference', 'notes']
+
+        fields = [
+            'customer',
+            'location',
+            'reference',
+            'notes',
+        ]
 
         widgets = {
-            'location': forms.Select(attrs={'class': 'form-input'}),
+            'customer': forms.Select(attrs={
+                'class': 'form-input',
+            }),
+
+            'location': forms.Select(attrs={
+                'class': 'form-input',
+            }),
+
             'reference': forms.TextInput(attrs={
                 'class': 'form-input',
                 'placeholder': 'e.g. SALE-001',
             }),
+
             'notes': forms.Textarea(attrs={
                 'class': 'form-input',
                 'rows': 3,
@@ -255,15 +270,25 @@ class SaleForm(forms.ModelForm):
     def __init__(self, *args, business=None, **kwargs):
         super().__init__(*args, **kwargs)
 
+        self.fields['customer'].queryset = Customer.objects.none()
         self.fields['location'].queryset = Location.objects.none()
 
+        # Customer selection is optional
+        self.fields['customer'].required = False
+        self.fields['customer'].empty_label = 'Walk-in Customer'
+
         if business is not None:
+
+            self.fields['customer'].queryset = Customer.objects.filter(
+                business=business,
+                is_active=True,
+            )
+
             self.fields['location'].queryset = Location.objects.filter(
                 business=business,
                 location_type='shop',
                 is_active=True,
             )
-
 
 
 

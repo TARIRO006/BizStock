@@ -9,10 +9,45 @@
             <p>Review this transaction, product costs and gross profit.</p>
         </div>
 
-        <a href="{% url 'sale_list' %}" class="secondary-button">
-            <i class="fa-solid fa-arrow-left"></i>
-            Back to Sales
-        </a>
+        <div class="sale-detail-actions">
+
+            <a href="{% url 'sale_list' %}" class="secondary-button">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Sales
+            </a>
+
+            {% if sale.status == 'draft' %}
+                <a href="{% url 'sale_edit' sale.id %}" class="primary-button">
+                    <i class="fa-solid fa-pen"></i>
+                    Edit Sale
+                </a>
+
+                <form method="post" action="{% url 'sale_delete' sale.id %}" onsubmit="return confirm('Are you sure you want to delete this draft sale? This action cannot be undone.');">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="danger-button">
+                        <i class="fa-solid fa-trash"></i>
+                        Delete Sale
+                    </button>
+
+                </form>
+            {% endif %}
+
+            {% if can_create_invoice %}
+                <a href="{% url 'invoice_create' sale.id %}" class="primary-button">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    Create Invoice
+                </a>
+
+            {% elif invoice %}
+                <a href="{% url 'invoice_detail' invoice.id %}" class="secondary-button">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    View Invoice
+                </a>
+            {% endif %}
+
+</div>
     </div>
 
     <!-- Financial summary -->
@@ -68,6 +103,20 @@
             <div class="sale-info-item">
                 <span class="sale-info-label">Reference</span>
                 <strong>{{ sale.reference|default:"Not assigned" }}</strong>
+            </div>
+
+            <div class="sale-info-item">
+                <span class="sale-info-label">Customer</span>
+
+                {% if sale.customer %}
+                    <strong>
+                        <a href="{% url 'customer_detail' sale.customer.id %}" class="sale-customer-link">
+                            {{ sale.customer.name }}
+                        </a>
+                    </strong>
+                {% else %}
+                    <strong>Walk-in Customer</strong>
+                {% endif %}
             </div>
 
             <div class="sale-info-item">

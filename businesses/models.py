@@ -30,6 +30,8 @@ class Business(models.Model):
     address = models.TextField(blank=True)
     logo = models.ImageField(upload_to='business_logos/', blank=True, null=True)
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='MWK')
+    default_vat_enabled = models.BooleanField(default=False)
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=16.50)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

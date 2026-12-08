@@ -1,0 +1,344 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ customer.name }} | BizStock
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <p class="page-label">CUSTOMER MANAGEMENT</p>
+        <h1>{{ customer.name }}</h1>
+        <p>View customer information and account details.</p>
+    </div>
+
+    <div class="customer-detail-actions">
+
+        <a href="{% url 'customer_list' %}" class="secondary-button">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to Customers
+        </a>
+
+        <a href="{% url 'customer_edit' customer.id %}"
+           class="primary-button">
+            <i class="fa-solid fa-pen-to-square"></i>
+            Edit Customer
+        </a>
+
+        <form method="POST" action="{% url 'customer_toggle_status' customer.id %}" class="customer-status-form">
+            {% csrf_token %}
+
+            {% if customer.is_active %}
+                <button type="submit" class="customer-deactivate-button">
+                    <i class="fa-solid fa-user-slash"></i>
+                    Deactivate Customer
+                </button>
+            {% else %}
+                <button type="submit" class="customer-activate-button">
+                    <i class="fa-solid fa-user-check"></i>
+                    Activate Customer
+                </button>
+            {% endif %}
+        </form>
+
+    </div>
+</div>
+
+<div class="customer-detail-card">
+
+    <div class="customer-detail-heading">
+        <div class="customer-detail-avatar">
+            <i class="fa-solid fa-user"></i>
+        </div>
+
+        <div>
+            <h2>{{ customer.name }}</h2>
+
+            <p>
+                {{ customer.get_customer_type_display }}
+            </p>
+        </div>
+
+        {% if customer.is_active %}
+            <span class="customer-status active-status">
+                Active
+            </span>
+        {% else %}
+            <span class="customer-status inactive-status">
+                Inactive
+            </span>
+        {% endif %}
+    </div>
+
+    <div class="customer-information-section">
+
+        <h3>Contact Information</h3>
+
+        <div class="customer-information-grid">
+
+            <div>
+                <label>Phone Number</label>
+                <p>{{ customer.phone|default:"Not provided" }}</p>
+            </div>
+
+            <div>
+                <label>Email Address</label>
+                <p>{{ customer.email|default:"Not provided" }}</p>
+            </div>
+
+            <div>
+                <label>Contact Person</label>
+                <p>{{ customer.contact_person|default:"Not provided" }}</p>
+            </div>
+
+            <div>
+                <label>Customer Type</label>
+                <p>{{ customer.get_customer_type_display }}</p>
+            </div>
+
+            <div class="customer-information-full">
+                <label>Physical Address</label>
+                <p>{{ customer.address|default:"Not provided"|linebreaksbr }}</p>
+            </div>
+
+            <div class="customer-information-full">
+                <label>Additional Notes</label>
+                <p>{{ customer.notes|default:"No additional notes"|linebreaksbr }}</p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="customer-information-footer">
+        <p>Customer registered: {{ customer.created_at|date:"d M Y" }}</p>
+        <p>Last updated: {{ customer.updated_at|date:"d M Y" }}</p>
+    </div>
+
+</div>
+
+<!-- Customer Account Summary -->
+
+<div class="customer-account-summary">
+
+    <div class="account-summary-card">
+        <div class="account-summary-icon invoiced-icon">
+            <i class="fa-solid fa-file-invoice"></i>
+        </div>
+
+        <div>
+            <p>Total Invoiced</p>
+            <h3>
+                {{ customer.business.currency }}
+                {{ total_invoiced|floatformat:2 }}
+            </h3>
+        </div>
+    </div>
+
+    <div class="account-summary-card">
+        <div class="account-summary-icon paid-icon">
+            <i class="fa-solid fa-money-bill-transfer"></i>
+        </div>
+
+        <div>
+            <p>Total Paid</p>
+            <h3>
+                {{ customer.business.currency }}
+                {{ total_paid|floatformat:2 }}
+            </h3>
+        </div>
+    </div>
+
+    <div class="account-summary-card">
+        <div class="account-summary-icon balance-icon">
+            <i class="fa-solid fa-wallet"></i>
+        </div>
+
+        <div>
+            <p>Outstanding Balance</p>
+            <h3>
+                {{ customer.business.currency }}
+                {{ outstanding_balance|floatformat:2 }}
+            </h3>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Customer Sales History -->
+<div class="customer-sales-history">
+
+    <div class="customer-sales-history-header">
+        <div>
+            <h2>Sales History</h2>
+            <p>View all sales associated with this customer.</p>
+        </div>
+
+        <span class="customer-sales-count">
+            {{ sales.count }} Sales
+        </span>
+    </div>
+
+    {% if sales %}
+
+        <div class="table-container">
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Sale Reference</th>
+                        <th>Shop</th>
+                        <th>Date</th>
+                        <th>Products</th>
+                        <th>Total Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for sale in sales %}
+                        <tr>
+
+                            <td>
+                                <a href="{% url 'sale_detail' sale.id %}"
+                                   class="customer-sale-link">
+                                    {% if sale.reference %}
+                                        {{ sale.reference }}
+                                    {% else %}
+                                        Sale #{{ sale.id }}
+                                    {% endif %}
+                                </a>
+                            </td>
+
+                            <td>{{ sale.location.name }}</td>
+
+                            <td>{{ sale.created_at|date:"d M Y" }}</td>
+
+                            <td>{{ sale.items.count }}</td>
+
+                            <td>
+                                {{ customer.business.currency }}
+                                {{ sale.total_amount|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <span class="sale-status {{ sale.status }}-status">
+                                    {{ sale.get_status_display }}
+                                </span>
+                            </td>
+
+                        </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+        </div>
+
+    {% else %}
+
+        <div class="customer-sales-empty">
+            <i class="fa-solid fa-receipt"></i>
+            <h3>No Sales Yet</h3>
+            <p>Sales associated with this customer will appear here.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- Customer Payment History -->
+<div class="customer-sales-history customer-payment-history">
+
+    <div class="customer-sales-history-header">
+        <div>
+            <h2>Payment History</h2>
+            <p>View all payments made by this customer.</p>
+        </div>
+
+        <span class="customer-sales-count">
+            {{ payments.count }} Payments
+        </span>
+    </div>
+
+    {% if payments %}
+
+        <div class="table-container">
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>Payment Date</th>
+                        <th>Invoice Number</th>
+                        <th>Amount Paid</th>
+                        <th>Payment Method</th>
+                        <th>Reference</th>
+                        <th>Balance Due</th>
+                        <th>Receipt</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for payment in payments %}
+                        <tr>
+
+                            <td>
+                                {{ payment.payment_date|date:"d M Y" }}
+                            </td>
+
+                            <td>
+                                {{ payment.invoice.invoice_number }}
+                            </td>
+
+                            <td>
+                                {{ customer.business.currency }}
+                                {{ payment.amount|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                {{ payment.get_payment_method_display }}
+                            </td>
+
+                            <td>
+                                {{ payment.reference|default:"—" }}
+                            </td>
+
+                            <td>
+                                {{ customer.business.currency }}
+                                {{ payment.invoice.outstanding_balance|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <a href="{% url 'payment_receipt' payment.id %}" class="view-receipt-button">
+                                    <i class="fa-solid fa-receipt"></i>
+                                    <span>View Receipt</span>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+        </div>
+
+    {% else %}
+
+        <div class="customer-sales-empty">
+            <i class="fa-solid fa-money-bill-transfer"></i>
+            <h3>No Payments Yet</h3>
+            <p>Payments made by this customer will appear here.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+{% endblock %}

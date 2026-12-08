@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 from decimal import Decimal
+from customers.models import Customer
 
 # Create your models here.
 
@@ -263,6 +264,14 @@ class Sale(models.Model):
     business = models.ForeignKey(
         'businesses.Business',
         on_delete=models.CASCADE,
+        related_name='sales',
+    )
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='sales',
     )
 

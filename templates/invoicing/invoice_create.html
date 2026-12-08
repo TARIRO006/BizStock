@@ -1,0 +1,188 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="invoice-create-page">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <h1>
+                {% if is_edit %}
+                    Edit Invoice
+                {% else %}
+                    Create Invoice
+                {% endif %}
+            </h1>
+
+            <p>
+                {% if is_edit %}
+                    Update the details of this draft invoice.
+                {% else %}
+                    Generate an invoice for this completed sale.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div class="invoice-create-card">
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <!-- Sale Information -->
+            <div class="invoice-create-section">
+
+                <h3>
+                    <i class="fa-solid fa-receipt"></i>
+                    Sale Information
+                </h3>
+
+                <div class="invoice-create-sale-info">
+
+                    <div class="invoice-create-info-item">
+                        <span>Customer</span>
+                        <strong>{{ sale.customer.name }}</strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Sale Reference</span>
+                        <strong>{{ sale.reference|default:"N/A" }}</strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Location</span>
+                        <strong>{{ sale.location.name }}</strong>
+                    </div>
+
+                    <div class="invoice-create-info-item">
+                        <span>Total Amount</span>
+                        <strong>
+                            {{ sale.business.currency }}
+                            {{ sale.total_amount|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Invoice Details -->
+            <div class="invoice-create-section">
+
+                <h3>
+                    <i class="fa-solid fa-file-invoice"></i>
+                    Invoice Details
+                </h3>
+
+                <div class="invoice-create-form-group">
+
+                    <div class="invoice-create-form-group">
+
+                        <label for="{{ form.charge_vat.id_for_label }}">
+                            Apply VAT to this invoice
+                        </label>
+
+                        <div class="vat-checkbox-row">
+                            {{ form.charge_vat }}
+                            <span>Charge VAT on this invoice</span>
+                        </div>
+
+                        {% if form.charge_vat.errors %}
+                            <div class="form-error">
+                                {{ form.charge_vat.errors }}
+                            </div>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="invoice-create-form-group">
+
+                        <label for="{{ form.vat_rate.id_for_label }}">
+                            VAT Rate (%)
+                        </label>
+
+                        {{ form.vat_rate }}
+
+                        {% if form.vat_rate.errors %}
+                            <div class="form-error">
+                                {{ form.vat_rate.errors }}
+                            </div>
+                        {% endif %}
+
+                        <small>
+                            Enter the VAT percentage to apply to this invoice.
+                        </small>
+
+                    </div>
+
+                    <label for="{{ form.due_date.id_for_label }}">
+                        Due Date
+                    </label>
+
+                    {{ form.due_date }}
+                    {{ form.due_date.errors }}
+
+                    <small>
+                        Set the date by which the customer should pay.
+                    </small>
+
+                </div>
+
+                <div class="invoice-create-form-group">
+
+                    <label for="{{ form.notes.id_for_label }}">
+                        Notes
+                    </label>
+
+                    {{ form.notes }}
+                    {{ form.notes.errors }}
+
+                    <small>
+                        Add any additional information for the customer.
+                    </small>
+
+                </div>
+
+            </div>
+
+            <!-- Form Actions -->
+            <div class="invoice-create-actions">
+
+                {% if is_edit %}
+                    <a href="{% url 'invoice_detail' invoice.id %}" class="secondary-button">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        Cancel
+                        </a>
+                {% else %}
+                    <a href="{% url 'sale_detail' sale.id %}" class="secondary-button">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        Cancel
+                    </a>
+                {% endif %}
+                
+
+                <button type="submit" class="primary-button">
+
+                    {% if is_edit %}
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Update Invoice Draft
+                    {% else %}
+                        <i class="fa-solid fa-file-circle-plus"></i>
+                        Create Invoice
+                    {% endif %}
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,210 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    Payment Receipt | BizStock
+{% endblock %}
+
+{% block content %}
+
+<div class="payment-receipt-page">
+
+    <div class="payment-receipt-actions">
+        <a href="{% url 'invoice_detail' payment.invoice.id %}"
+           class="secondary-button">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to Invoice
+        </a>
+
+        <button onclick="window.print()" class="primary-button">
+            <i class="fa-solid fa-print"></i>
+            Print Receipt
+        </button>
+    </div>
+
+    <div class="payment-receipt">
+
+        <!-- Receipt Header -->
+        <div class="payment-receipt-header">
+
+            <div class="receipt-business">
+
+                {% if payment.invoice.business.logo %}
+                    <img src="{{ payment.invoice.business.logo.url }}"
+                         alt="Business Logo"
+                         class="receipt-logo">
+                {% endif %}
+
+                <h1>{{ payment.invoice.business.name }}</h1>
+
+                {% if payment.invoice.business.address %}
+                    <p>{{ payment.invoice.business.address }}</p>
+                {% endif %}
+
+                {% if payment.invoice.business.phone %}
+                    <p>Phone: {{ payment.invoice.business.phone }}</p>
+                {% endif %}
+
+                {% if payment.invoice.business.email %}
+                    <p>Email: {{ payment.invoice.business.email }}</p>
+                {% endif %}
+
+            </div>
+
+            <div class="receipt-title">
+                <h2>PAYMENT RECEIPT</h2>
+                <p>
+                    <strong>Receipt No:</strong>
+                    {% if payment.receipt_number %}
+                        {{ payment.receipt_number }}
+                    {% else %}
+                        RCP-{{ payment.id|stringformat:"05d" }}
+                    {% endif %}
+                </p>
+
+                <p>
+                    <strong>Date:</strong>
+                    {{ payment.payment_date|date:"d M Y" }}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <!-- Payment Status -->
+        <div class="receipt-status">
+            <i class="fa-solid fa-circle-check"></i>
+            Payment Received
+        </div>
+
+        <!-- Customer Information -->
+        <div class="receipt-information">
+
+            <div>
+                <label>RECEIVED FROM</label>
+                <h3>{{ payment.invoice.customer.name }}</h3>
+
+                {% if payment.invoice.customer.phone %}
+                    <p>{{ payment.invoice.customer.phone }}</p>
+                {% endif %}
+
+                {% if payment.invoice.customer.email %}
+                    <p>{{ payment.invoice.customer.email }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label>INVOICE INFORMATION</label>
+                <h3>{{ payment.invoice.invoice_number }}</h3>
+
+                <p>
+                    Invoice Date:
+                    {{ payment.invoice.issue_date|date:"d M Y" }}
+                </p>
+
+                {% if payment.invoice.due_date %}
+                    <p>
+                        Due Date:
+                        {{ payment.invoice.due_date|date:"d M Y" }}
+                    </p>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- Payment Details -->
+        <div class="receipt-details">
+
+            <h3>Payment Details</h3>
+
+            <table>
+                <tbody>
+
+                    <tr>
+                        <td>Payment Method</td>
+                        <td>{{ payment.get_payment_method_display }}</td>
+                    </tr>
+
+                    <tr>
+                        <td>Transaction Reference</td>
+                        <td>{{ payment.reference|default:"—" }}</td>
+                    </tr>
+
+                    <tr>
+                        <td>Payment Date</td>
+                        <td>{{ payment.payment_date|date:"d M Y" }}</td>
+                    </tr>
+
+                    <tr>
+                        <td>Received By</td>
+                        <td>
+                            {% if payment.received_by %}
+                                {{ payment.received_by.get_full_name|default:payment.received_by.username }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                </tbody>
+            </table>
+
+        </div>
+
+        <!-- Financial Summary -->
+        <div class="receipt-financial-summary">
+
+            <div>
+                <span>Invoice Total</span>
+                <strong>
+                    {{ payment.invoice.business.currency }}
+                    {{ payment.invoice.total_amount|floatformat:2 }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Total Paid</span>
+                <strong>
+                    {{ payment.invoice.business.currency }}
+                    {{ payment.invoice.total_paid|floatformat:2 }}
+                </strong>
+            </div>
+
+            <div class="receipt-payment-amount">
+                <span>Amount Received</span>
+                <strong>
+                    {{ payment.invoice.business.currency }}
+                    {{ payment.amount|floatformat:2 }}
+                </strong>
+            </div>
+
+            <div class="receipt-balance">
+                <span>Remaining Balance</span>
+                <strong>
+                    {{ payment.invoice.business.currency }}
+                    {{ payment.invoice.outstanding_balance|floatformat:2 }}
+                </strong>
+            </div>
+
+        </div>
+
+        {% if payment.notes %}
+            <div class="receipt-notes">
+                <strong>Payment Notes</strong>
+                <p>{{ payment.notes|linebreaksbr }}</p>
+            </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <div class="receipt-footer">
+            <h3>Thank You!</h3>
+            <p>Thank you for your business.</p>
+            <span>Generated by BizStock</span>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
