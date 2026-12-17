@@ -36,10 +36,12 @@ def create_stock_movement(
         'transfer_in',
         'production',
         'adjustment',
+        'delivery_return',
     ]
 
     outgoing_types = [
         'sale',
+        'delivery',
         'transfer_out',
         'consumption',
     ]

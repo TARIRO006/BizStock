@@ -280,6 +280,7 @@
                         <th>Reference</th>
                         <th>Balance Due</th>
                         <th>Receipt</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -310,8 +311,11 @@
                             </td>
 
                             <td>
-                                {{ customer.business.currency }}
-                                {{ payment.invoice.outstanding_balance|floatformat:2 }}
+                                <span class="payment-balance-text">
+                                    {{ customer.business.currency }} {{ payment.invoice.outstanding_balance|floatformat:2 }}
+                                </span>
+                                
+                                
                             </td>
 
                             <td>
@@ -319,6 +323,46 @@
                                     <i class="fa-solid fa-receipt"></i>
                                     <span>View Receipt</span>
                                 </a>
+                            </td>
+
+                            <td>
+                            
+                                {% if payment.is_reversed %}
+                                    <span class="payment-reversed-label">Reversed</span>
+
+                                    <details class="payment-reversal-history">
+                                        <summary>View reversal details</summary>
+
+                                        <div class="payment-reversal-history-content">
+                                            <p>
+                                                <strong>Reversed on:</strong>
+                                                {{ payment.reversed_at|date:"d M Y, H:i" }}
+                                            </p>
+
+                                            <p>
+                                                <strong>Reversed by:</strong>
+                                                {{ payment.reversed_by|default:"Unknown" }}
+                                            </p>
+
+                                            <p>
+                                                <strong>Reason:</strong>
+                                                {{ payment.reversal_reason|default:"Not provided" }}
+                                            </p>
+                                        </div>
+                                    </details>
+                                {% else %}
+
+                                    <a href="{% url 'payment_edit' payment.id %}" class="view-receipt-button">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                        <span>Edit</span>
+                                    </a>
+
+                                    <a href="{% url 'payment_reverse' payment.id %}" class="delete-payment-button">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                        <span>Reverse Payment</span>
+                                    </a>
+
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

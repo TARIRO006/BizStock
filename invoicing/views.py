@@ -4,9 +4,9 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 from decimal import Decimal, ROUND_HALF_UP
 from django.contrib import messages
-from .forms import InvoiceForm, PaymentForm
+from .forms import InvoiceForm, PaymentForm, PaymentReversalForm
 from .models import Invoice, Payment
-from .services import record_payment
+from .services import record_payment, reverse_payment
 from django.core.exceptions import ValidationError
 
 from inventory.models import Sale
@@ -164,7 +164,7 @@ def payment_create(request, invoice_id):
 
     if request.method == 'POST':
 
-        form = PaymentForm(request.POST)
+        form = PaymentForm(request.POST, invoice=invoice,)
 
         if form.is_valid():
 
@@ -199,6 +199,7 @@ def payment_create(request, invoice_id):
     else:
 
         form = PaymentForm(
+            invoice=invoice,
             initial={
                 'payment_date': timezone.localdate(),
             }
@@ -212,6 +213,166 @@ def payment_create(request, invoice_id):
             'invoice': invoice,
         }
     )
+
+
+
+@login_required
+@transaction.atomic
+def payment_edit(request, payment_id):
+
+    business = request.user.userprofile.business
+
+    # Find the payment belonging to this business.
+    payment = get_object_or_404(
+        Payment.objects.select_related('invoice'),
+        id=payment_id,
+        business=business,
+    )
+
+    # Lock the invoice to protect its financial calculations.
+    invoice = Invoice.objects.select_for_update().get(
+        id=payment.invoice_id,
+        business=business,
+    )
+
+    # Lock the payment while it is being edited.
+    payment = Payment.objects.select_for_update().get(
+        id=payment_id,
+        business=business,
+    )
+
+    if invoice.status != 'issued':
+        messages.error(
+            request,
+            'Payments can only be edited against issued invoices.'
+        )
+        return redirect(
+            'invoice_detail',
+            invoice_id=invoice.id,
+        )
+
+    if payment.is_reversed:
+        messages.error(
+            request,
+            'Reversed payments cannot be edited.'
+        )
+        return redirect('invoice_detail', invoice_id=invoice.id)
+
+    if request.method == 'POST':
+
+        form = PaymentForm(
+            request.POST,
+            instance=payment,
+            invoice=invoice,
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                'Payment updated successfully.'
+            )
+
+            return redirect(
+                'invoice_detail',
+                invoice_id=invoice.id,
+            )
+
+    else:
+
+        form = PaymentForm(
+            instance=payment,
+            invoice=invoice,
+        )
+
+    return render(
+        request,
+        'invoicing/payment_create.html',
+        {
+            'form': form,
+            'invoice': invoice,
+            'is_edit': True,
+            'payment': payment,
+        }
+    )
+
+
+@login_required
+@transaction.atomic
+def payment_reverse(request, payment_id):
+    
+    business = request.user.userprofile.business
+
+    payment = get_object_or_404(
+        Payment,
+        id=payment_id,
+        business=business,
+    )
+
+    invoice = Invoice.objects.select_for_update().get(
+        id=payment.invoice_id,
+        business=business,
+    )
+
+    payment = Payment.objects.select_for_update().get(
+        id=payment_id,
+        business=business,
+    )
+
+    if invoice.status != 'issued':
+        messages.error(
+            request,
+            'Only payments on issued invoices can be reversed.'
+        )
+        return redirect('invoice_detail', invoice_id=invoice.id)
+
+    if payment.is_reversed:
+        messages.error(
+            request,
+            'This payment has already been reversed.'
+        )
+        return redirect('invoice_detail', invoice_id=invoice.id)
+
+    if request.method == 'POST':
+        form = PaymentReversalForm(request.POST)
+
+        if form.is_valid():
+            try:
+                reverse_payment(
+                    payment_id=payment.id,
+                    business=business,
+                    reason=form.cleaned_data['reason'],
+                    reversed_by=request.user,
+                )
+
+                messages.success(
+                    request,
+                    'Payment reversed successfully.'
+                )
+
+                return redirect(
+                    'invoice_detail',
+                    invoice_id=invoice.id,
+                )
+
+            except ValidationError as error:
+                messages.error(request, error.messages[0])
+
+    else:
+        form = PaymentReversalForm()
+
+    return render(
+        request,
+        'invoicing/payment_reverse.html',
+        {
+            'form': form,
+            'payment': payment,
+            'invoice': invoice,
+        }
+    )
+
 
 
 @login_required

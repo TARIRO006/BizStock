@@ -62,6 +62,8 @@
                     {% endif %}
                 </p>
 
+                
+
                 <p>
                     <strong>Date:</strong>
                     {{ payment.payment_date|date:"d M Y" }}
@@ -193,6 +195,41 @@
             <div class="receipt-notes">
                 <strong>Payment Notes</strong>
                 <p>{{ payment.notes|linebreaksbr }}</p>
+            </div>
+        {% endif %}
+
+        {% if payment.is_reversed %}
+                    <div class="payment-reversed-notice">
+                        <strong>
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            PAYMENT REVERSED
+                        </strong>
+
+                        <p>
+                            This payment has been reversed and is no longer
+                            included in the invoice's paid amount.
+                        </p>
+                    </div>
+        {% endif %}
+
+        {% if payment.is_reversed %}
+            <div class="payment-reversal-details">
+
+                <p>
+                    <strong>Reversed On:</strong>
+                    {{ payment.reversed_at|date:"d M Y, H:i" }}
+                </p>
+
+                <p>
+                    <strong>Reversed By:</strong>
+                    {{ payment.reversed_by|default:"Unknown" }}
+                </p>
+
+                <p>
+                    <strong>Reason:</strong>
+                    {{ payment.reversal_reason|default:"Not provided" }}
+                </p>
+
             </div>
         {% endif %}
 

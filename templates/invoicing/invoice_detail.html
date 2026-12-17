@@ -299,6 +299,7 @@
                     <th>Received By</th>
                     <th>Notes</th>
                     <th>Receipt</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
 
@@ -331,20 +332,60 @@
                         </td>
 
                         <td>
-                            {{ payment.notes|default:"—" }}
+                            <span class="payment-notes-text" title="{{ payment.notes|default:'—' }}">
+                                {{ payment.notes|default:"—" }}
+                            </span>
                         </td>
 
                         <td>
                             <a href="{% url 'payment_receipt' payment.id %}" class="view-receipt-button">
                                 <i class="fa-solid fa-receipt"></i>
-                                <span>View Receipt</span>
+                                <span>View</span>
                             </a>
+                        </td>
+
+                        <td>
+                            
+                            {% if payment.is_reversed %}
+                                <span class="payment-reversed-label">Reversed</span>
+
+                                <details class="payment-reversal-history">
+                                    <summary>View reversal details</summary>
+
+                                    <div class="payment-reversal-history-content">
+                                        <p>
+                                            <strong>Reversed on:</strong>
+                                            {{ payment.reversed_at|date:"d M Y, H:i" }}
+                                        </p>
+
+                                        <p>
+                                            <strong>Reversed by:</strong>
+                                            {{ payment.reversed_by|default:"Unknown" }}
+                                        </p>
+
+                                        <p>
+                                            <strong>Reason:</strong>
+                                            {{ payment.reversal_reason|default:"Not provided" }}
+                                        </p>
+                                    </div>
+                                </details>
+                            {% else %}
+                                <a href="{% url 'payment_edit' payment.id %}" class="view-receipt-button">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                    <span>Edit</span>
+                                </a>
+
+                                <a href="{% url 'payment_reverse' payment.id %}" class="delete-payment-button">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                        <span>Reverse Payment</span>
+                                </a>
+                            {% endif %}
                         </td>
                     </tr>
 
                 {% empty %}
                     <tr>
-                        <td colspan="7" class="payment-history-empty">
+                        <td colspan="8" class="payment-history-empty">
                             <i class="fa-solid fa-receipt"></i>
                             No payments have been recorded for this invoice yet.
                         </td>

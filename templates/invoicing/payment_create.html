@@ -8,8 +8,14 @@
     <!-- Page Header -->
     <div class="page-header">
         <div>
-            <h1>Record Payment</h1>
-            <p>Record a payment received from this customer.</p>
+            {% if is_edit %}
+                <h1>Edit Payment</h1>
+                <p>Update the details of this payment.</p>
+            {% else %}
+                </h1>Record Payment</h1>
+                <p>Record a payment received against this invoice.</p>
+            {% endif %}
+            
         </div>
     </div>
 
@@ -176,11 +182,18 @@
                     <i class="fa-solid fa-arrow-left"></i>
                     Cancel
                 </a>
-
-                <button type="submit" class="primary-button">
-                    <i class="fa-solid fa-check"></i>
-                    Record Payment
-                </button>
+                
+                {% if is_edit %}
+                    <button type="submit" class="primary-button">
+                        <i class="fa-solid fa-check"></i>
+                        Save Changes
+                    </button>
+                {% else %}
+                    <button type="submit" class="primary-button">
+                        <i class="fa-solid fa-check"></i>
+                        Record Payment
+                    </button>
+                {% endif %}
 
             </div>
 

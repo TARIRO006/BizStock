@@ -42,9 +42,12 @@ class Invoice(models.Model):
 
     @property
     def total_paid(self):
-        return self.payments.aggregate(
+        return self.payments.filter(
+            is_reversed=False
+    ).aggregate(
         total=Sum('amount')
     )['total'] or Decimal('0.00')
+
 
     @property
     def outstanding_balance(self):
@@ -123,6 +126,15 @@ class Payment(models.Model):
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    is_reversed = models.BooleanField(default=False)
+
+    reversed_at = models.DateTimeField(null=True, blank=True)
+
+    reversal_reason = models.TextField(blank=True)
+
+    reversed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reversed_payments')
+
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)

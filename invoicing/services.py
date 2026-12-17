@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from .models import Invoice, Payment
 
@@ -59,5 +60,59 @@ def record_payment(
         notes=notes,
         received_by=received_by
     )
+
+    return payment
+
+
+
+@transaction.atomic
+def reverse_payment(
+    *,
+    payment_id,
+    business,
+    reason,
+    reversed_by=None
+):
+    payment = Payment.objects.select_related('invoice').get(
+        id=payment_id,
+        business=business
+    )
+
+    invoice = Invoice.objects.select_for_update().get(
+        id=payment.invoice_id,
+        business=business
+    )
+
+    payment = Payment.objects.select_for_update().get(
+        id=payment_id,
+        business=business
+    )
+
+    if invoice.status != 'issued':
+        raise ValidationError(
+            'Only payments on issued invoices can be reversed.'
+        )
+
+    if payment.is_reversed:
+        raise ValidationError(
+            'This payment has already been reversed.'
+        )
+
+    if not reason or not reason.strip():
+        raise ValidationError(
+            'Please provide a reason for reversing this payment.'
+        )
+
+    payment.is_reversed = True
+    payment.reversed_at = timezone.now()
+    payment.reversal_reason = reason.strip()
+    payment.reversed_by = reversed_by
+
+    payment.save(update_fields=[
+        'is_reversed',
+        'reversed_at',
+        'reversal_reason',
+        'reversed_by',
+    ])
 
     return payment

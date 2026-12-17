@@ -56,7 +56,16 @@ class InvoiceForm(forms.ModelForm):
         return vat_rate
 
 
+
 class PaymentForm(forms.ModelForm):
+
+    def __init__(self, *args, invoice=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.invoice = invoice
+
+        if self.instance and self.instance.pk:
+            self.invoice = self.instance.invoice
 
     class Meta:
         model = Payment
@@ -114,4 +123,42 @@ class PaymentForm(forms.ModelForm):
                 'Payment amount must be greater than zero.'
             )
 
+        if self.instance and self.instance.pk:
+            available_balance = (
+                self.instance.invoice.outstanding_balance
+                + self.instance.amount
+            )
+        else:
+            available_balance = (
+                self.invoice.outstanding_balance
+            )
+
+        if amount > available_balance:
+            raise forms.ValidationError(
+                'Payment exceeds the available invoice balance.'
+            )
+
         return amount
+
+
+
+class PaymentReversalForm(forms.Form):
+    reason = forms.CharField(
+        label='Reason for Reversal',
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 4,
+            'placeholder': 'Explain why this payment is being reversed...',
+        }),
+        required=True,
+    )
+
+    def clean_reason(self):
+        reason = self.cleaned_data['reason'].strip()
+
+        if not reason:
+            raise forms.ValidationError(
+                'Please provide a reason for reversing this payment.'
+            )
+
+        return reason

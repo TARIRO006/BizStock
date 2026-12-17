@@ -1,0 +1,584 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ delivery_note.delivery_number }} | BizStock
+{% endblock %}
+
+{% block content %}
+
+<div class="delivery-note-detail-page">
+
+    <!-- Company Branding -->
+    <div class="delivery-note-brand">
+
+        {% if delivery_note.business.logo %}
+            <img src="{{ delivery_note.business.logo.url }}"
+                 alt="{{ delivery_note.business.name }} Logo"
+                 class="delivery-note-logo">
+        {% endif %}
+
+        <div class="delivery-note-company-info">
+            <h2>{{ delivery_note.business.name }}</h2>
+
+            {% if delivery_note.business.address %}
+                <p>{{ delivery_note.business.address }}</p>
+            {% endif %}
+
+            {% if delivery_note.business.phone %}
+                <p>{{ delivery_note.business.phone }}</p>
+            {% endif %}
+
+            {% if delivery_note.business.email %}
+                <p>{{ delivery_note.business.email }}</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Page Header -->
+   
+    <div class="page-header">
+        <div>
+            <h1>{{ delivery_note.delivery_number }}</h1>
+            <p>Delivery Note</p>
+        </div>
+
+        <div class="delivery-detail-header-actions">
+
+            <a href="{% url 'delivery_note_list' %}" class="secondary-button">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Delivery Notes
+            </a>
+
+            {% if delivery_note.status == 'draft' %}
+
+                <a href="{% url 'delivery_note_edit' delivery_note.id %}"
+                class="secondary-button">
+                    <i class="fa-solid fa-pen"></i>
+                    Edit 
+                </a>
+
+                <form method="POST"
+                    action="{% url 'delivery_note_dispatch' delivery_note.id %}"
+                    onsubmit="return confirm('Are you sure you want to dispatch this delivery note?');">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="primary-button">
+                        <i class="fa-solid fa-truck"></i>
+                        Dispatch Delivery
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+            <button onclick="window.print()" class="primary-button">
+                <i class="fa-solid fa-print"></i>
+                Print Delivery Note
+            </button>
+
+        </div>
+    </div>
+
+
+    <!-- Delivery Status -->
+    <div class="delivery-detail-status-card">
+
+        <div>
+            <span class="detail-label">Delivery Status</span>
+            <span class="delivery-status delivery-status-{{ delivery_note.status }}">
+                {{ delivery_note.get_status_display }}
+            </span>
+        </div>
+
+        <div>
+            <span class="detail-label">Delivery Number</span>
+            <strong>{{ delivery_note.delivery_number }}</strong>
+        </div>
+
+        <div>
+            <span class="detail-label">Delivery Date</span>
+            <strong>{{ delivery_note.delivery_date|date:"d M Y" }}</strong>
+        </div>
+
+    </div>
+
+
+    {% if delivery_note.status == 'cancelled' %}
+
+        <!-- Cancellation Details -->
+        <div class="delivery-detail-card delivery-cancellation-details-card">
+
+            <div class="delivery-cancellation-details-heading">
+                <div class="delivery-cancellation-icon">
+                    <i class="fa-solid fa-ban"></i>
+                </div>
+
+                <div>
+                    <h3>Cancellation Details</h3>
+                    <p>This delivery note has been cancelled.</p>
+                </div>
+            </div>
+
+            <div class="delivery-cancellation-details-grid">
+
+                <div>
+                    <span class="detail-label">Cancellation Reason</span>
+                    <p>{{ delivery_note.cancellation_reason|default:"—" }}</p>
+                </div>
+
+                <div>
+                    <span class="detail-label">Cancelled By</span>
+                    <strong>
+                        {% if delivery_note.cancelled_by %}
+                            {{ delivery_note.cancelled_by.get_full_name|default:delivery_note.cancelled_by.username }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                </div>
+
+                <div>
+                    <span class="detail-label">Cancellation Date</span>
+                    <strong>
+                        {% if delivery_note.cancelled_at %}
+                            {{ delivery_note.cancelled_at|date:"d M Y, H:i" }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+
+    <!-- Delivery Timeline -->
+    <div class="delivery-detail-card delivery-timeline-card">
+
+        <h3>Delivery Timeline</h3>
+
+        <div class="delivery-timeline">
+
+            <!-- Created -->
+            <div class="delivery-timeline-item completed">
+
+                <div class="delivery-timeline-marker">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+
+                <div class="delivery-timeline-content">
+
+                    <h4>Delivery Note Created</h4>
+
+                    <p>
+                        Delivery note created successfully.
+                    </p>
+
+                    <span>
+                        {{ delivery_note.created_at|date:"d M Y, H:i" }}
+                    </span>
+
+                    <small>
+                        By:
+                        {% if delivery_note.created_by %}
+                            {{ delivery_note.created_by.get_full_name|default:delivery_note.created_by.username }}
+                        {% else %}
+                            Unknown
+                        {% endif %}
+                    </small>
+
+                </div>
+
+            </div>
+
+            <!-- Dispatched -->
+            <div class="delivery-timeline-item
+                {% if delivery_note.dispatched_at %}completed{% else %}pending{% endif %}">
+
+                <div class="delivery-timeline-marker">
+                    {% if delivery_note.dispatched_at %}
+                        <i class="fa-solid fa-check"></i>
+                    {% else %}
+                        <i class="fa-solid fa-truck"></i>
+                    {% endif %}
+                </div>
+
+                <div class="delivery-timeline-content">
+
+                    <h4>Delivery Dispatched</h4>
+
+                    {% if delivery_note.dispatched_at %}
+
+                        <p>Delivery has been dispatched.</p>
+
+                        <span>
+                            {{ delivery_note.dispatched_at|date:"d M Y, H:i" }}
+                        </span>
+
+                        <small>
+                            By: {{ delivery_note.dispatched_by|default:"—" }}
+                        </small>
+
+                    {% else %}
+
+                        <p>Waiting for dispatch.</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- Delivered -->
+            <div class="delivery-timeline-item
+                {% if delivery_note.delivered_at %}completed{% else %}pending{% endif %}">
+
+                <div class="delivery-timeline-marker">
+                    {% if delivery_note.delivered_at %}
+                        <i class="fa-solid fa-check"></i>
+                    {% else %}
+                        <i class="fa-solid fa-box-open"></i>
+                    {% endif %}
+                </div>
+
+                <div class="delivery-timeline-content">
+
+                    <h4>Delivery Received</h4>
+
+                    {% if delivery_note.delivered_at %}
+
+                        <p>Goods have been received successfully.</p>
+
+                        <span>
+                            {{ delivery_note.delivered_at|date:"d M Y, H:i" }}
+                        </span>
+
+                        <small>
+                            Received by: {{ delivery_note.received_by|default:"—" }}
+                        </small>
+
+                    {% else %}
+
+                        <p>Waiting for delivery confirmation.</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% if delivery_note.status == 'cancelled' %}
+            <div class="delivery-timeline-cancelled">
+                <i class="fa-solid fa-ban"></i>
+                This delivery note has been cancelled.
+            </div>
+        {% endif %}
+
+    </div>
+
+
+
+    {% if delivery_note.status == 'dispatched' %}
+
+        <!-- Confirm Delivery -->
+        <div class="delivery-detail-card delivery-confirmation-form-card">
+
+            <div class="delivery-confirmation-heading">
+                <div class="delivery-confirmation-icon">
+                    <i class="fa-solid fa-truck-ramp-box"></i>
+                </div>
+
+                <div>
+                    <h3>Confirm Delivery</h3>
+                    <p>
+                        Record the person who received the goods to complete
+                        this delivery.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST"
+                action="{% url 'delivery_note_confirm' delivery_note.id %}"
+                onsubmit="return confirm('Are you sure you want to confirm that this delivery has been received?');">
+
+                {% csrf_token %}
+
+                <div class="delivery-confirmation-form-group">
+
+                    <label for="received_by">
+                        Received By <span>*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        name="received_by"
+                        id="received_by"
+                        class="form-control"
+                        value="{{ delivery_note.received_by }}"
+                        placeholder="Enter the name of the person who received the goods"
+                        required
+                    >
+
+                    <small>
+                        Enter the full name of the person who accepted the delivery.
+                    </small>
+
+                </div>
+
+                <div class="delivery-confirmation-actions">
+                    <button type="submit" class="primary-button">
+                        <i class="fa-solid fa-check"></i>
+                        Confirm Delivery
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+
+    
+    {% if delivery_note.status == 'draft' or delivery_note.status == 'dispatched' %}
+
+        <!-- Cancel Delivery Note -->
+        <div class="delivery-detail-card delivery-cancellation-card">
+
+            <div class="delivery-confirmation-heading">
+                <div class="delivery-cancellation-icon">
+                    <i class="fa-solid fa-ban"></i>
+                </div>
+
+                <div>
+                    <h3>Cancel Delivery Note</h3>
+                    <p>
+                        Cancel this delivery note if the delivery will no longer
+                        proceed. Please provide a reason.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST"
+                action="{% url 'delivery_note_cancel' delivery_note.id %}"
+                onsubmit="return confirm('Are you sure you want to cancel this delivery note? This action cannot be undone.');">
+
+                {% csrf_token %}
+
+                <div class="delivery-confirmation-form-group">
+
+                    <label for="cancellation_reason">
+                        Cancellation Reason <span>*</span>
+                    </label>
+
+                    <textarea
+                        name="cancellation_reason"
+                        id="cancellation_reason"
+                        class="form-control"
+                        rows="3"
+                        placeholder="Explain why this delivery note is being cancelled..."
+                        required
+                    ></textarea>
+
+                    <small>
+                        Please provide a clear reason for the cancellation.
+                    </small>
+
+                </div>
+
+                <div class="delivery-confirmation-actions">
+                    <button type="submit" class="danger-button">
+                        <i class="fa-solid fa-ban"></i>
+                        Cancel Delivery Note
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+
+
+
+    <!-- Customer and Delivery Information -->
+    <div class="delivery-detail-grid">
+
+        <div class="delivery-detail-card">
+            <h3>Customer Information</h3>
+
+            <div class="delivery-detail-info">
+                <span>Customer</span>
+                <strong>{{ delivery_note.customer.name }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Phone</span>
+                <strong>{{ delivery_note.customer.phone|default:"—" }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Email</span>
+                <strong>{{ delivery_note.customer.email|default:"—" }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Customer Address</span>
+                <strong>{{ delivery_note.customer.address|default:"—" }}</strong>
+            </div>
+        </div>
+
+        <div class="delivery-detail-card">
+            <h3>Delivery Information</h3>
+
+            <div class="delivery-detail-info">
+                <span>Location</span>
+                <strong>{{ delivery_note.location.name }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Delivery Address</span>
+                <strong>{{ delivery_note.delivery_address|default:"—"|linebreaksbr }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Dispatched By</span>
+                <strong>{{ delivery_note.dispatched_by|default:"—" }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Received By</span>
+                <strong>{{ delivery_note.received_by|default:"—" }}</strong>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Invoice Information -->
+    {% if delivery_note.invoice %}
+        <div class="delivery-detail-card delivery-invoice-card">
+            <h3>Linked Invoice</h3>
+
+            <div class="delivery-detail-info">
+                <span>Invoice Number</span>
+                <strong>{{ delivery_note.invoice.invoice_number }}</strong>
+            </div>
+
+            <div class="delivery-detail-info">
+                <span>Invoice Date</span>
+                <strong>{{ delivery_note.invoice.issue_date|date:"d M Y" }}</strong>
+            </div>
+        </div>
+    {% else %}
+        <div class="delivery-detail-card delivery-invoice-card">
+            <h3>Standalone Delivery</h3>
+            <p>This delivery note is not linked to an invoice.</p>
+        </div>
+    {% endif %}
+
+    <!-- Delivery Items -->
+    <div class="delivery-detail-card delivery-detail-items-card">
+
+        <h3>Delivery Items</h3>
+
+        <div class="table-responsive">
+            <table class="delivery-detail-items-table">
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Unit</th>
+                        <th>Quantity</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in delivery_note.items.all %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ item.product.name }}</strong></td>
+                            <td>{{ item.product.sku|default:"—" }}</td>
+                            <td>{{ item.product.get_unit_display }}</td>
+                            <td>{{ item.quantity|floatformat:2 }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">No delivery items have been added.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+    <!-- Additional Notes -->
+    {% if delivery_note.notes %}
+        <div class="delivery-detail-card delivery-notes-card">
+            <h3>Additional Notes</h3>
+            <p>{{ delivery_note.notes|linebreaksbr }}</p>
+        </div>
+    {% endif %}
+
+    <!-- Signatures -->
+    <div class="delivery-detail-card delivery-signatures-card">
+
+        <h3>Delivery Confirmation</h3>
+
+        <p class="delivery-signature-instruction">
+            Please sign below to confirm that the goods listed above
+            have been received.
+        </p>
+
+        <div class="delivery-signatures-grid">
+
+            <div class="delivery-signature">
+                <strong>Prepared By</strong>
+
+                <p>
+                    {% if delivery_note.created_by %}
+                        {{ delivery_note.created_by.get_full_name|default:delivery_note.created_by.username }}
+                    {% else %}
+                        __________________________
+                    {% endif %}
+                </p>
+
+                <div class="signature-line"></div>
+                <span>Signature</span>
+
+                <div class="signature-date-line"></div>
+                <span>Date</span>
+            </div>
+
+            <div class="delivery-signature">
+                <strong>Received By</strong>
+
+                <p>
+                    {{ delivery_note.received_by|default:"__________________________" }}
+                </p>
+
+                <div class="signature-line"></div>
+                <span>Signature</span>
+
+                <div class="signature-date-line"></div>
+                <span>Date</span>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

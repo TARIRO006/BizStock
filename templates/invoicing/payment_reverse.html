@@ -1,0 +1,95 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    Reverse Payment | BizStock
+{% endblock %}
+
+{% block content %}
+
+<div class="invoice-create-page">
+
+    <div class="page-header">
+        <div>
+            <h1>Reverse Payment</h1>
+            <p>Record a reason for reversing this payment.</p>
+        </div>
+    </div>
+
+    <div class="invoice-create-card">
+
+        
+<div class="payment-reversal-summary">
+
+    <div class="payment-reversal-summary-header">
+        <i class="fa-solid fa-receipt"></i>
+        <h3>Payment Details</h3>
+    </div>
+
+    <div class="payment-reversal-summary-grid">
+
+        <div class="payment-reversal-detail">
+            <span>Receipt Number</span>
+            <strong>{{ payment.receipt_number|default:"—" }}</strong>
+        </div>
+
+        <div class="payment-reversal-detail">
+            <span>Invoice</span>
+            <strong>{{ invoice.invoice_number }}</strong>
+        </div>
+
+        <div class="payment-reversal-detail">
+            <span>Amount</span>
+            <strong>
+                {{ invoice.business.currency }}
+                {{ payment.amount|floatformat:2 }}
+            </strong>
+        </div>
+
+        <div class="payment-reversal-detail">
+            <span>Payment Date</span>
+            <strong>{{ payment.payment_date|date:"d M Y" }}</strong>
+        </div>
+
+    </div>
+
+</div>
+
+
+        <form method="POST" class="invoice-create-form">
+            {% csrf_token %}
+
+            <div class="invoice-create-form-group">
+                <label for="{{ form.reason.id_for_label }}">
+                    Reason for Reversal
+                </label>
+
+                {{ form.reason }}
+
+                {% if form.reason.errors %}
+                    <div class="form-error">
+                        {{ form.reason.errors }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="invoice-create-actions">
+
+                <a href="{% url 'invoice_detail' invoice.id %}"
+                   class="secondary-button">
+                    Cancel
+                </a>
+
+                <button type="submit" class="delete-payment-button">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    Reverse Payment
+                </button>
+
+            </div>
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

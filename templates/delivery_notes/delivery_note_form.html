@@ -1,0 +1,235 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if is_edit %}
+        Edit Delivery Note | BizStock
+    {% else %}
+        Create Delivery Note | BizStock
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="invoice-create-page delivery-note-create-page">
+
+    <div class="page-header">
+        <div>
+            <h1>
+                {% if is_edit %}
+                    Edit Delivery Note
+                {% else %}
+                    Create Delivery Note
+                {% endif %}
+            </h1>
+
+            <p>
+                {% if is_edit %}
+                    Update the delivery note information.
+                {% else %}
+                    Record goods being delivered to a customer.
+                {% endif %}
+            </p>
+        </div>
+
+        <a href="{% url 'delivery_note_list' %}"
+           class="secondary-button">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to Delivery Notes
+        </a>
+    </div>
+
+    <form method="POST" class="invoice-create-form">
+        {% csrf_token %}
+
+        <!-- Delivery Information -->
+        <div class="invoice-create-card">
+
+            <h3>Delivery Information</h3>
+
+            {% if form.non_field_errors %}
+                <div class="form-error-message">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-grid">
+
+                {% for field in form %}
+                    <div class="invoice-create-form-group">
+
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <small>{{ field.help_text }}</small>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <small class="field-error">
+                                {{ error }}
+                            </small>
+                        {% endfor %}
+
+                    </div>
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+        <!-- Delivery Items -->
+        {% if formset %}
+
+            <div class="invoice-create-card"
+                 id="delivery-items-section">
+
+                <h3>Delivery Items</h3>
+
+                {{ formset.management_form }}
+
+                {% if formset.non_form_errors %}
+                    <div class="form-error-message">
+                        {{ formset.non_form_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="table-responsive">
+
+                    <table class="invoice-items-table">
+
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Remove</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="delivery-items-container">
+
+                            {% for item_form in formset %}
+                                <tr class="delivery-item-row">
+
+                                    {% for hidden in item_form.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+
+                                    <td>
+                                        {{ item_form.product }}
+
+                                        {% for error in item_form.product.errors %}
+                                            <small class="field-error">
+                                                {{ error }}
+                                            </small>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {{ item_form.quantity }}
+
+                                        {% for error in item_form.quantity.errors %}
+                                            <small class="field-error">
+                                                {{ error }}
+                                            </small>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        <label>
+                                            {{ item_form.DELETE }}
+                                            Remove
+                                        </label>
+                                    </td>
+
+                                </tr>
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="delivery-items-actions">
+
+                    <button type="button"
+                            class="secondary-button"
+                            id="add-delivery-item">
+
+                        <i class="fa-solid fa-plus"></i>
+                        Add Product
+
+                    </button>
+
+                </div>
+
+                <div id="delivery-empty-form" hidden>
+
+                    <table>
+                        <tbody>
+                            <tr class="delivery-item-row">
+
+                                {% for hidden in formset.empty_form.hidden_fields %}
+                                    {{ hidden }}
+                                {% endfor %}
+
+                                <td>
+                                    {{ formset.empty_form.product }}
+                                </td>
+
+                                <td>
+                                    {{ formset.empty_form.quantity }}
+                                </td>
+
+                                <td>
+                                    <label>
+                                        {{ formset.empty_form.DELETE }}
+                                        Remove
+                                    </label>
+                                </td>
+
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <p class="form-help-text">
+                    Add the products and quantities included in this delivery.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+        <!-- Form Actions -->
+        <div class="invoice-create-actions">
+
+            <a href="{% url 'delivery_note_list' %}"
+               class="secondary-button">
+                Cancel
+            </a>
+
+            <button type="submit" class="primary-button">
+
+                <i class="fa-solid fa-save"></i>
+
+                {% if is_edit %}
+                    Update Delivery Note
+                {% else %}
+                    Create Delivery Note
+                {% endif %}
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

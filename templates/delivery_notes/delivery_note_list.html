@@ -1,0 +1,109 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    Delivery Notes | BizStock
+{% endblock %}
+
+{% block content %}
+
+<div class="delivery-note-list-page">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <h1>Delivery Notes</h1>
+            <p>Manage and track your business deliveries.</p>
+        </div>
+
+        <a href="{% url 'delivery_note_create' %}" class="primary-button">
+            <i class="fa-solid fa-plus"></i>
+            Create Delivery Note
+        </a>
+    </div>
+
+    <!-- Delivery Notes Table -->
+    <div class="delivery-note-list-card">
+
+        <div class="delivery-note-list-card-header">
+            <h3>All Delivery Notes</h3>
+            <span>{{ delivery_notes.count }} delivery notes</span>
+        </div>
+
+        {% if delivery_notes %}
+
+            <div class="table-responsive">
+                <table class="delivery-note-table">
+                    <thead>
+                        <tr>
+                            <th>Delivery Number</th>
+                            <th>Customer</th>
+                            <th>Delivery Date</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for delivery_note in delivery_notes %}
+                            <tr>
+                                <td>
+                                    <strong>
+                                        {{ delivery_note.delivery_number }}
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    {{ delivery_note.customer.name }}
+                                </td>
+
+                                <td>
+                                    {{ delivery_note.delivery_date|date:"d M Y" }}
+                                </td>
+
+                                <td>
+                                    {{ delivery_note.location.name }}
+                                </td>
+
+                                <td>
+                                    <span class="delivery-status delivery-status-{{ delivery_note.status }}">
+                                        {{ delivery_note.get_status_display }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a href="{% url 'delivery_note_detail' delivery_note.id %}"
+                                       class="delivery-view-button">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            <div class="delivery-note-empty-state">
+                <i class="fa-solid fa-truck"></i>
+
+                <h3>No delivery notes yet</h3>
+
+                <p>
+                    Your delivery notes will appear here once you create them.
+                </p>
+
+                <a href="{% url 'delivery_note_create' %}" class="primary-button">
+                    Create Your First Delivery Note
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

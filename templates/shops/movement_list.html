@@ -92,6 +92,18 @@
                                 Sale
                             </span>
 
+                        {% elif movement.movement_type == 'delivery' %}
+
+                            <span class="status-badge inactive">
+                                Delivery
+                            </span>
+
+                        {% elif movement.movement_type == 'delivery_return' %}
+
+                            <span class="status-badge active">
+                                Delivery Return
+                            </span>
+
                         {% elif movement.movement_type == 'transfer_in' %}
 
                             <span class="status-badge active">

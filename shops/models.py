@@ -101,6 +101,8 @@ class StockMovement(models.Model):
     MOVEMENT_TYPES = [
         ('purchase', 'Purchase'),
         ('sale', 'Sale'),
+        ('delivery', 'Delivery'),
+        ('delivery_return', 'Delivery Return'),
         ('transfer_in', 'Transfer In'),
         ('transfer_out', 'Transfer Out'),
         ('production', 'Production'),
